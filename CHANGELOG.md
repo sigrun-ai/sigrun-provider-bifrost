@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-26
+
+### Changed
+
+- pi-durable 1.12.0, pi-ai 1.12.0 and chord 1.12.0, with the declared peers moved to `~1.12.0` and the dev pins to `1.12.0` — the shape a 1.12.0 host requires, since its loader quarantines an extension whose declared peer excludes the running host and treats pi-durable as an EXACT host module.
+- The dev toolchain moves with the family: TypeScript 7.1.2 and vitest 5.1.2.
+
 ## [0.4.0] - 2026-11-24
 
 ### Changed
@@ -20,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.2] - 2026-11-12
 
 ### Added
-
 - The settings form shows the ambient `BIFROST_BASE_URL` fallback on the
   gateway base URL field (`x-sigrun-env`, core 0.15.0). Display-only: the
   value still resolves through the env seam at credential resolution and a
@@ -63,7 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sibling link, because this repo's CI runs without a core checkout.
 
 ### Security
-
 - **`managementApiKey` moved out of the settings file.** It is now a
   `writeOnly` property: the value lives in this extension's section of
   sigrun's `secrets.json` (key `managementApiKey`) and is never written back
@@ -73,13 +78,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stored wins), so the plaintext copy disappears without a manual edit.
 
 ### Added
-
 - `BIFROST_MANAGEMENT_API_KEY` — ambient management-plane credential, read
   through sigrun's env seam at credential resolution. Precedence is the
   settings secret, then this variable, then the virtual key.
 
 ## [0.2.3] - 2026-11-08
-
 - CI: grant actions: read to the release workflow (the release-test skip lookup). No code change.
 
 ## [0.2.2] - 2026-11-07
@@ -94,6 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0] - 2026-10-30
 ### Changed
+
 - **Breaking:** chain model references change from `bifrost/bifrost/<chain>`
   to `bifrost/chain/<chain>` (plugin id `chain/<chain>`). The gateway
   receives the bare chain name.
@@ -103,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-10-18
 ### Changed
+
 - Renamed to `@sigrun/provider-bifrost` for the 0.1.0 release (GitHub
   repo `sigrun-ai/sigrun-provider-bifrost`): published package metadata
   (`publishConfig` access/provenance), host modules
