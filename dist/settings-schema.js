@@ -25,19 +25,9 @@
  * `migrateLegacyManagementApiKey` in `src/index.ts` for why that move
  * cannot be left to the save path.
  */
-import { Type } from "typebox";
-/**
- * Widen a TypeBox schema to the host's structural JSON-Schema contract
- * (`SettingsJsonSchema = Readonly<Record<string, unknown>>`): TypeBox's
- * TObject carries no string index signature, but every schema it builds
- * IS a plain JSON object. The `Static` type stays on the original.
- */
-function asJsonSchema(schema) {
-    return schema;
-}
+import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
 /** Every key is consumed when the provider is built (`restart`). */
 const APPLY = "restart";
-/** Ambient env key for the gateway URL (read through the env seam). */
 export const BIFROST_BASE_URL_ENV = "BIFROST_BASE_URL";
 /**
  * Ambient env fallback for the management credential (read through the env
@@ -66,10 +56,10 @@ export const THINKING_LEVELS = [
  * heuristic".
  */
 function modelNameList(title, description) {
-    return Type.Optional(Type.Array(
+    return opt(arr(
     // The deleted parser trimmed each name before its non-empty test;
     // JSON Schema cannot trim, so `\S` is that same "not blank" test.
-    Type.String({ minLength: 1, pattern: "\\S" }), { title, description, minItems: 1, "x-sigrun-apply": APPLY }));
+    str({ minLength: 1, pattern: "\\S" }), { title, description, minItems: 1, "x-sigrun-apply": APPLY }));
 }
 /**
  * Native-protocol surface gates (client-side wire choice per model family).
@@ -78,14 +68,14 @@ function modelNameList(title, description) {
  * built-in family heuristic); the paired exact-name list replaces that
  * heuristic for the surface.
  */
-const NATIVE_PROTOCOLS_SCHEMA = Type.Optional(Type.Object({
-    responses: Type.Boolean({
+const NATIVE_PROTOCOLS_SCHEMA = opt(obj({
+    responses: bool({
         title: "Responses surface",
         description: "Publish gpt-family models on the openai-responses wire (the gateway must serve /v1/responses).",
         default: false,
         "x-sigrun-apply": APPLY,
     }),
-    messages: Type.Boolean({
+    messages: bool({
         title: "Messages surface",
         description: "Publish claude-family models on the anthropic-messages wire, at the gateway's /anthropic route.",
         default: false,
@@ -113,33 +103,33 @@ const NATIVE_PROTOCOLS_SCHEMA = Type.Optional(Type.Object({
  * check untouched (verified). `usableThinkingOverrides` in `src/index.ts` is
  * therefore the enforcement point.
  */
-const THINKING_OVERRIDES_SCHEMA = Type.Optional(Type.Object({}, {
+const THINKING_OVERRIDES_SCHEMA = opt(obj({}, {
     title: "Thinking ladders",
     description: "Per-member level lists keyed by upstream member id (e.g. `acme/acme-pro`). A member listed here publishes exactly these levels instead of the full ladder; an entry naming an unknown level is ignored as a whole.",
     // The enum builds the form's per-row CHOICES and rejects an unknown
     // level at save. It is NOT the enforcement point for a hand-edited
     // file: see this property's own comment (a member id's `/` puts the
     // value out of the checked read's pointer-repair reach).
-    additionalProperties: Type.Array(Type.String({ enum: [...THINKING_LEVELS] }), {
+    additionalProperties: arr(str({ enum: [...THINKING_LEVELS] }), {
         minItems: 1,
         uniqueItems: true,
     }),
     "x-sigrun-apply": APPLY,
 }));
-export const BIFROST_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
-    publishChains: Type.Boolean({
+const bSettingsSource = obj({
+    publishChains: bool({
         title: "Publish chain models",
         description: "Emit one chain/<name> model per Bifrost routing rule for this virtual key. Needs the management plane; a rule set with no usable chain fails discovery loudly.",
         default: false,
         "x-sigrun-apply": APPLY,
     }),
-    publishUpstream: Type.Boolean({
+    publishUpstream: bool({
         title: "Publish upstream models",
         description: "Emit every model from /v1/models as a directly selectable entry. With chains on, both surfaces publish.",
         default: true,
         "x-sigrun-apply": APPLY,
     }),
-    baseUrl: Type.Optional(Type.String({
+    baseUrl: opt(str({
         title: "Gateway base URL",
         description: "The gateway's /v1 base URL. When set it outranks the ambient BIFROST_BASE_URL.",
         minLength: 1,
@@ -154,7 +144,7 @@ export const BIFROST_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
     })),
     nativeProtocols: NATIVE_PROTOCOLS_SCHEMA,
     thinkingOverrides: THINKING_OVERRIDES_SCHEMA,
-    managementApiKey: Type.Optional(Type.String({
+    managementApiKey: opt(str({
         title: "Management API key",
         description: "Bearer for the management plane (/api/governance/virtual-keys, /api/routing/rules). Unset means the virtual key serves the management plane too. Kept in the secrets store, never in settings/provider-bifrost.json.",
         // No minLength/pattern: core fills an ABSENT secret with ""
@@ -166,4 +156,11 @@ export const BIFROST_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
         writeOnly: true,
         "x-sigrun-apply": APPLY,
     })),
-}));
+}, { open: true });
+/**
+ * The exported schema. The annotation is for DECLARATION EMIT: pi-schema brands
+ * a schema with a private `STATIC` symbol that `tsc --declaration` cannot name
+ * on an exported const (TS4023). The settings TYPE derives from the unexported
+ * `bSettingsSource`, so `Static<>` still describes the settings object.
+ */
+export const BIFROST_SETTINGS_SCHEMA = bSettingsSource;

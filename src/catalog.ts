@@ -14,9 +14,7 @@ import type { Model, ThinkingLevel, ThinkingLevelMap } from "@earendil-works/pi-
 // from typebox directly — typebox co-resolves with pi-ai everywhere pi-ai
 // resolves (it is pi-ai's own dependency), so the build-time-only devDep
 // posture is unchanged.
-import { Type } from "typebox";
-import type { Validator } from "typebox/compile";
-import { Compile } from "typebox/compile";
+import { arr, bool, compile, map, nul, num, obj, opt, str, union, type Validator } from "@earendil-works/pi-schema";
 import { fetchJson, type FetchJsonOptions } from "./http.js";
 import type { NativeProtocols } from "./settings-schema.js";
 
@@ -167,61 +165,61 @@ const MAX_TOKENS_FALLBACK = 8_192;
 
 /* ---------- wire schemas (typebox-validated) ---------- */
 
-const PricingSchema = Type.Object({
-	prompt: Type.String(),
-	completion: Type.String(),
-	input_cache_read: Type.Optional(Type.String()),
-	input_cache_write: Type.Optional(Type.String()),
-});
+const PricingSchema = obj({
+	prompt: str(),
+	completion: str(),
+	input_cache_read: opt(str()),
+	input_cache_write: opt(str()),
+}, { open: true });
 
-export const CatalogModelSchema = Type.Object({
-	id: Type.String(),
-	owned_by: Type.Optional(Type.String()),
-	context_length: Type.Optional(Type.Number()),
-	max_output_limit: Type.Optional(Type.Number()),
-	pricing: Type.Optional(PricingSchema),
-});
+export const CatalogModelSchema = obj({
+	id: str(),
+	owned_by: opt(str()),
+	context_length: opt(num()),
+	max_output_limit: opt(num()),
+	pricing: opt(PricingSchema),
+}, { open: true });
 
-export const ModelsEnvelopeSchema = Type.Object({
-	data: Type.Array(CatalogModelSchema),
-});
+export const ModelsEnvelopeSchema = obj({
+	data: arr(CatalogModelSchema),
+}, { open: true });
 
-export const RoutingTargetSchema = Type.Object({
-	provider: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-	model: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-	weight: Type.Number(),
-});
+export const RoutingTargetSchema = obj({
+	provider: opt(union([str(), nul()])),
+	model: opt(union([str(), nul()])),
+	weight: num(),
+}, { open: true });
 
-export const RoutingRuleSchema = Type.Object({
-	id: Type.String(),
-	name: Type.String(),
-	enabled: Type.Optional(Type.Boolean()),
-	cel_expression: Type.String(),
-	targets: Type.Array(RoutingTargetSchema),
-	fallbacks: Type.Optional(Type.Array(Type.String())),
-	scope: Type.String(),
-	scope_id: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-	priority: Type.Optional(Type.Number()),
-});
+export const RoutingRuleSchema = obj({
+	id: str(),
+	name: str(),
+	enabled: opt(bool()),
+	cel_expression: str(),
+	targets: arr(RoutingTargetSchema),
+	fallbacks: opt(arr(str())),
+	scope: str(),
+	scope_id: opt(union([str(), nul()])),
+	priority: opt(num()),
+}, { open: true });
 
-export const RulesEnvelopeSchema = Type.Object({
-	rules: Type.Array(RoutingRuleSchema),
-});
+export const RulesEnvelopeSchema = obj({
+	rules: arr(RoutingRuleSchema),
+}, { open: true });
 
-export const VirtualKeySchema = Type.Object({
-	id: Type.String(),
-	name: Type.Optional(Type.String()),
-	value: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-});
+export const VirtualKeySchema = obj({
+	id: str(),
+	name: opt(str()),
+	value: opt(union([str(), nul()])),
+}, { open: true });
 
 /**
  * Wire envelope as observed 2026-10-08: GET /api/governance/virtual-keys
  * returns `{virtual_keys: [...], count, ...}` with the full VK rows
  * INCLUDING their secret values. Unknown extra fields pass validation.
  */
-export const VirtualKeysEnvelopeSchema = Type.Object({
-	virtual_keys: Type.Array(VirtualKeySchema),
-});
+export const VirtualKeysEnvelopeSchema = obj({
+	virtual_keys: arr(VirtualKeySchema),
+}, { open: true });
 
 export type CatalogModel = {
 	id: string;
@@ -256,9 +254,9 @@ export type Chain = {
 	fallbacks: string[];
 };
 
-const ModelsEnvelopeValidator = Compile(ModelsEnvelopeSchema);
-const RulesEnvelopeValidator = Compile(RulesEnvelopeSchema);
-const VirtualKeysEnvelopeValidator = Compile(VirtualKeysEnvelopeSchema);
+const ModelsEnvelopeValidator = compile(ModelsEnvelopeSchema);
+const RulesEnvelopeValidator = compile(RulesEnvelopeSchema);
+const VirtualKeysEnvelopeValidator = compile(VirtualKeysEnvelopeSchema);
 
 /* ---------- wire fetching ---------- */
 

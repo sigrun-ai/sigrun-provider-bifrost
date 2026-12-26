@@ -9,7 +9,6 @@
  * boot (restore-filter spike, Review Focus #3).
  */
 import type { Model } from "@earendil-works/pi-ai";
-import { Type } from "typebox";
 import { type FetchJsonOptions } from "./http.js";
 import type { NativeProtocols } from "./settings-schema.js";
 /** The provider id models are registered (and stamped) under. */
@@ -59,85 +58,85 @@ export declare function surfaceFor(id: string, baseUrl: string, native?: NativeP
     api: SurfaceApi;
     baseUrl: string;
 };
-export declare const CatalogModelSchema: Type.TObject<{
-    id: Type.TString;
-    owned_by: Type.TOptional<Type.TString>;
-    context_length: Type.TOptional<Type.TNumber>;
-    max_output_limit: Type.TOptional<Type.TNumber>;
-    pricing: Type.TOptional<Type.TObject<{
-        prompt: Type.TString;
-        completion: Type.TString;
-        input_cache_read: Type.TOptional<Type.TString>;
-        input_cache_write: Type.TOptional<Type.TString>;
-    }>>;
+export declare const CatalogModelSchema: import("@earendil-works/pi-schema").Schema<{
+    id: string;
+    owned_by?: string | undefined;
+    context_length?: number | undefined;
+    max_output_limit?: number | undefined;
+    pricing?: {
+        prompt: string;
+        completion: string;
+        input_cache_read?: string | undefined;
+        input_cache_write?: string | undefined;
+    } | undefined;
 }>;
-export declare const ModelsEnvelopeSchema: Type.TObject<{
-    data: Type.TArray<Type.TObject<{
-        id: Type.TString;
-        owned_by: Type.TOptional<Type.TString>;
-        context_length: Type.TOptional<Type.TNumber>;
-        max_output_limit: Type.TOptional<Type.TNumber>;
-        pricing: Type.TOptional<Type.TObject<{
-            prompt: Type.TString;
-            completion: Type.TString;
-            input_cache_read: Type.TOptional<Type.TString>;
-            input_cache_write: Type.TOptional<Type.TString>;
-        }>>;
-    }>>;
+export declare const ModelsEnvelopeSchema: import("@earendil-works/pi-schema").Schema<{
+    data: {
+        id: string;
+        owned_by?: string | undefined;
+        context_length?: number | undefined;
+        max_output_limit?: number | undefined;
+        pricing?: {
+            prompt: string;
+            completion: string;
+            input_cache_read?: string | undefined;
+            input_cache_write?: string | undefined;
+        } | undefined;
+    }[];
 }>;
-export declare const RoutingTargetSchema: Type.TObject<{
-    provider: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-    model: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-    weight: Type.TNumber;
+export declare const RoutingTargetSchema: import("@earendil-works/pi-schema").Schema<{
+    provider?: string | null | undefined;
+    model?: string | null | undefined;
+    weight: number;
 }>;
-export declare const RoutingRuleSchema: Type.TObject<{
-    id: Type.TString;
-    name: Type.TString;
-    enabled: Type.TOptional<Type.TBoolean>;
-    cel_expression: Type.TString;
-    targets: Type.TArray<Type.TObject<{
-        provider: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-        model: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-        weight: Type.TNumber;
-    }>>;
-    fallbacks: Type.TOptional<Type.TArray<Type.TString>>;
-    scope: Type.TString;
-    scope_id: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-    priority: Type.TOptional<Type.TNumber>;
+export declare const RoutingRuleSchema: import("@earendil-works/pi-schema").Schema<{
+    id: string;
+    name: string;
+    enabled?: boolean | undefined;
+    cel_expression: string;
+    targets: {
+        provider?: string | null | undefined;
+        model?: string | null | undefined;
+        weight: number;
+    }[];
+    fallbacks?: string[] | undefined;
+    scope: string;
+    scope_id?: string | null | undefined;
+    priority?: number | undefined;
 }>;
-export declare const RulesEnvelopeSchema: Type.TObject<{
-    rules: Type.TArray<Type.TObject<{
-        id: Type.TString;
-        name: Type.TString;
-        enabled: Type.TOptional<Type.TBoolean>;
-        cel_expression: Type.TString;
-        targets: Type.TArray<Type.TObject<{
-            provider: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-            model: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-            weight: Type.TNumber;
-        }>>;
-        fallbacks: Type.TOptional<Type.TArray<Type.TString>>;
-        scope: Type.TString;
-        scope_id: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-        priority: Type.TOptional<Type.TNumber>;
-    }>>;
+export declare const RulesEnvelopeSchema: import("@earendil-works/pi-schema").Schema<{
+    rules: {
+        id: string;
+        name: string;
+        enabled?: boolean | undefined;
+        cel_expression: string;
+        targets: {
+            provider?: string | null | undefined;
+            model?: string | null | undefined;
+            weight: number;
+        }[];
+        fallbacks?: string[] | undefined;
+        scope: string;
+        scope_id?: string | null | undefined;
+        priority?: number | undefined;
+    }[];
 }>;
-export declare const VirtualKeySchema: Type.TObject<{
-    id: Type.TString;
-    name: Type.TOptional<Type.TString>;
-    value: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
+export declare const VirtualKeySchema: import("@earendil-works/pi-schema").Schema<{
+    id: string;
+    name?: string | undefined;
+    value?: string | null | undefined;
 }>;
 /**
  * Wire envelope as observed 2026-10-08: GET /api/governance/virtual-keys
  * returns `{virtual_keys: [...], count, ...}` with the full VK rows
  * INCLUDING their secret values. Unknown extra fields pass validation.
  */
-export declare const VirtualKeysEnvelopeSchema: Type.TObject<{
-    virtual_keys: Type.TArray<Type.TObject<{
-        id: Type.TString;
-        name: Type.TOptional<Type.TString>;
-        value: Type.TOptional<Type.TUnion<[Type.TString, Type.TNull]>>;
-    }>>;
+export declare const VirtualKeysEnvelopeSchema: import("@earendil-works/pi-schema").Schema<{
+    virtual_keys: {
+        id: string;
+        name?: string | undefined;
+        value?: string | null | undefined;
+    }[];
 }>;
 export type CatalogModel = {
     id: string;

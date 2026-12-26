@@ -4,8 +4,7 @@
  * validation, a hard 15 s deadline so a silent peer can never hang the
  * refresh.
  */
-import type { TProperties, TSchema } from "typebox";
-import type { Validator } from "typebox/compile";
+import type { Validator } from "@earendil-works/pi-schema";
 export declare class HttpError extends Error {
     readonly status: number;
     readonly code: string;
@@ -14,4 +13,4 @@ export declare class HttpError extends Error {
 export interface FetchJsonOptions {
     fetchImpl?: typeof fetch;
 }
-export declare function fetchJson<T>(url: string, token: string, validator: Validator<TProperties, TSchema>, signal?: AbortSignal, opts?: FetchJsonOptions): Promise<T>;
+export declare function fetchJson<T>(url: string, token: string, validator: Validator<T>, signal?: AbortSignal, opts?: FetchJsonOptions): Promise<T>;

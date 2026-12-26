@@ -26,7 +26,7 @@
  * cannot be left to the save path.
  */
 
-import { Type, type Static } from "typebox";
+import { arr, bool, obj, opt, str, type Static } from "@earendil-works/pi-schema";
 
 /**
  * Widen a TypeBox schema to the host's structural JSON-Schema contract
@@ -34,14 +34,42 @@ import { Type, type Static } from "typebox";
  * TObject carries no string index signature, but every schema it builds
  * IS a plain JSON object. The `Static` type stays on the original.
  */
-function asJsonSchema<T>(schema: T): T & Readonly<Record<string, unknown>> {
-	return schema as T & Readonly<Record<string, unknown>>;
-}
+/**
+ * The host contract for an exported schema.
+ *
+ * `tsc --declaration` cannot name pi-schema's private `STATIC` brand on an
+ * exported const (TS4023), and annotating the const itself would erase the
+ * schema's `Static` type at every use. So the const keeps its inferred type and
+ * the emitted .d.ts names THIS alias instead.
+ */
+export type SettingsJsonSchema = Readonly<Record<string, unknown>>;
 
 /** Every key is consumed when the provider is built (`restart`). */
 const APPLY = "restart" as const;
 
 /** Ambient env key for the gateway URL (read through the env seam). */
+/**
+ * The `x-sigrun-*` keywords are sigrun's own settings contract: the settings
+ * form reads them, and pi-schema's `Annotations` type names none of them.
+ * Merging them into that interface widens what every builder accepts, so the
+ * schema below reads exactly as its JSON does — no cast, and `Static<...>`
+ * keeps describing the settings object.
+ */
+declare module "@earendil-works/pi-schema" {
+	interface Annotations<T = unknown> {
+		"x-sigrun-apply"?: "live" | "restart";
+		"x-sigrun-summary"?: readonly string[];
+		"x-sigrun-key"?: string;
+		"x-sigrun-env"?: string;
+		"x-sigrun-overridable"?: boolean;
+		"x-sigrun-model"?: string;
+		"x-sigrun-inherit"?: boolean;
+		writeOnly?: boolean;
+		enum?: readonly (string | number | boolean | null)[];
+		additionalProperties?: unknown;
+	}
+}
+
 export const BIFROST_BASE_URL_ENV = "BIFROST_BASE_URL";
 
 /**
@@ -75,11 +103,11 @@ export type ThinkingLevelName = (typeof THINKING_LEVELS)[number];
  * heuristic".
  */
 function modelNameList(title: string, description: string) {
-	return Type.Optional(
-		Type.Array(
+	return opt(
+		arr(
 			// The deleted parser trimmed each name before its non-empty test;
 			// JSON Schema cannot trim, so `\S` is that same "not blank" test.
-			Type.String({ minLength: 1, pattern: "\\S" }),
+			str({ minLength: 1, pattern: "\\S" }),
 			{ title, description, minItems: 1, "x-sigrun-apply": APPLY },
 		),
 	);
@@ -92,17 +120,17 @@ function modelNameList(title: string, description: string) {
  * built-in family heuristic); the paired exact-name list replaces that
  * heuristic for the surface.
  */
-const NATIVE_PROTOCOLS_SCHEMA = Type.Optional(
-	Type.Object(
+const NATIVE_PROTOCOLS_SCHEMA = opt(
+	obj(
 		{
-			responses: Type.Boolean({
+			responses: bool({
 				title: "Responses surface",
 				description:
 					"Publish gpt-family models on the openai-responses wire (the gateway must serve /v1/responses).",
 				default: false,
 				"x-sigrun-apply": APPLY,
 			}),
-			messages: Type.Boolean({
+			messages: bool({
 				title: "Messages surface",
 				description:
 					"Publish claude-family models on the anthropic-messages wire, at the gateway's /anthropic route.",
@@ -142,8 +170,8 @@ const NATIVE_PROTOCOLS_SCHEMA = Type.Optional(
  * check untouched (verified). `usableThinkingOverrides` in `src/index.ts` is
  * therefore the enforcement point.
  */
-const THINKING_OVERRIDES_SCHEMA = Type.Optional(
-	Type.Object(
+const THINKING_OVERRIDES_SCHEMA = opt(
+	obj(
 		{},
 		{
 			title: "Thinking ladders",
@@ -153,7 +181,7 @@ const THINKING_OVERRIDES_SCHEMA = Type.Optional(
 			// level at save. It is NOT the enforcement point for a hand-edited
 			// file: see this property's own comment (a member id's `/` puts the
 			// value out of the checked read's pointer-repair reach).
-			additionalProperties: Type.Array(Type.String({ enum: [...THINKING_LEVELS] }), {
+			additionalProperties: arr(str({ enum: [...THINKING_LEVELS] }), {
 				minItems: 1,
 				uniqueItems: true,
 			}),
@@ -162,24 +190,24 @@ const THINKING_OVERRIDES_SCHEMA = Type.Optional(
 	),
 );
 
-export const BIFROST_SETTINGS_SCHEMA = asJsonSchema(
-	Type.Object({
-		publishChains: Type.Boolean({
+const bSettingsSource = 
+	obj({
+		publishChains: bool({
 			title: "Publish chain models",
 			description:
 				"Emit one chain/<name> model per Bifrost routing rule for this virtual key. Needs the management plane; a rule set with no usable chain fails discovery loudly.",
 			default: false,
 			"x-sigrun-apply": APPLY,
 		}),
-		publishUpstream: Type.Boolean({
+		publishUpstream: bool({
 			title: "Publish upstream models",
 			description:
 				"Emit every model from /v1/models as a directly selectable entry. With chains on, both surfaces publish.",
 			default: true,
 			"x-sigrun-apply": APPLY,
 		}),
-		baseUrl: Type.Optional(
-			Type.String({
+		baseUrl: opt(
+			str({
 				title: "Gateway base URL",
 				description:
 					"The gateway's /v1 base URL. When set it outranks the ambient BIFROST_BASE_URL.",
@@ -196,8 +224,8 @@ export const BIFROST_SETTINGS_SCHEMA = asJsonSchema(
 		),
 		nativeProtocols: NATIVE_PROTOCOLS_SCHEMA,
 		thinkingOverrides: THINKING_OVERRIDES_SCHEMA,
-		managementApiKey: Type.Optional(
-			Type.String({
+		managementApiKey: opt(
+			str({
 				title: "Management API key",
 				description:
 					"Bearer for the management plane (/api/governance/virtual-keys, /api/routing/rules). Unset means the virtual key serves the management plane too. Kept in the secrets store, never in settings/provider-bifrost.json.",
@@ -211,12 +239,20 @@ export const BIFROST_SETTINGS_SCHEMA = asJsonSchema(
 				"x-sigrun-apply": APPLY,
 			}),
 		),
-	}),
-);
+	}, { open: true });
+
+/**
+ * The exported schema. The annotation is for DECLARATION EMIT: pi-schema brands
+ * a schema with a private `STATIC` symbol that `tsc --declaration` cannot name
+ * on an exported const (TS4023). The settings TYPE derives from the unexported
+ * `bSettingsSource`, so `Static<>` still describes the settings object.
+ */
+export const BIFROST_SETTINGS_SCHEMA: Readonly<Record<string, unknown>> = bSettingsSource;
+
 
 /** The schema's static type, with the one place it needs help. */
 export type BifrostSettings = Omit<
-	Static<typeof BIFROST_SETTINGS_SCHEMA>,
+	Static<typeof bSettingsSource>,
 	"thinkingOverrides"
 > & {
 	/**

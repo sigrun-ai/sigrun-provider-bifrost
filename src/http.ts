@@ -6,8 +6,7 @@
  */
 
 import { createRequire } from "node:module";
-import type { TProperties, TSchema } from "typebox";
-import type { Validator } from "typebox/compile";
+import type { Validator } from "@earendil-works/pi-schema";
 
 const require = createRequire(import.meta.url);
 
@@ -58,7 +57,7 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 export async function fetchJson<T>(
 	url: string,
 	token: string,
-	validator: Validator<TProperties, TSchema>,
+	validator: Validator<T>,
 	signal?: AbortSignal,
 	opts?: FetchJsonOptions,
 ): Promise<T> {
@@ -92,15 +91,17 @@ export async function fetchJson<T>(
 		throw new HttpError(response.status, "schema_mismatch", `invalid JSON from ${url}: ${String(error)}`);
 	}
 
-	if (!validator.Check(parsed)) {
+	if (!validator.check(parsed)) {
 		const detail = validator
-			.Errors(parsed)
-			.map((e) => `${e.instancePath}: ${e.message}`)
+			.errors(parsed)
+			.map((e) => `${e.path}: ${e.message}`)
 			.join("; ");
 		throw new HttpError(response.status, "schema_mismatch", `schema mismatch from ${url}: ${detail}`);
 	}
 
-	return validator.Decode(parsed) as T;
+	// `check` already passed; the parsed value IS the typed value (pi-schema's
+	// Validator validates only, it does not decode or clone).
+	return parsed as T;
 }
 
 function parseErrorBody(body: string): { code: string; message: string } {

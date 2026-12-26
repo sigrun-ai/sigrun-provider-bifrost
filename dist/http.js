@@ -63,14 +63,16 @@ export async function fetchJson(url, token, validator, signal, opts) {
     catch (error) {
         throw new HttpError(response.status, "schema_mismatch", `invalid JSON from ${url}: ${String(error)}`);
     }
-    if (!validator.Check(parsed)) {
+    if (!validator.check(parsed)) {
         const detail = validator
-            .Errors(parsed)
-            .map((e) => `${e.instancePath}: ${e.message}`)
+            .errors(parsed)
+            .map((e) => `${e.path}: ${e.message}`)
             .join("; ");
         throw new HttpError(response.status, "schema_mismatch", `schema mismatch from ${url}: ${detail}`);
     }
-    return validator.Decode(parsed);
+    // `check` already passed; the parsed value IS the typed value (pi-schema's
+    // Validator validates only, it does not decode or clone).
+    return parsed;
 }
 function parseErrorBody(body) {
     try {

@@ -5,12 +5,11 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { Type } from "typebox";
-import { Compile } from "typebox/compile";
+import { bool, compile, obj } from "@earendil-works/pi-schema";
 import { fetchJson, HttpError } from "../src/http.js";
 
-const Payload = Type.Object({ ok: Type.Boolean() });
-const Validator = Compile(Payload);
+const Payload = obj({ ok: bool() }, { open: true });
+const Validator = compile(Payload);
 
 function respond(status: number, body: string): Response {
 	return new Response(body, { status, headers: { "content-type": "application/json" } });

@@ -74,7 +74,9 @@ describe("bifrost settings schema", () => {
 		// The keyword is the form's display of the ambient fallback: it names
 		// the REAL documented variable (not a test literal), on the one
 		// non-secret string property whose value resolves through the env seam.
-		const baseUrl = BIFROST_SETTINGS_SCHEMA.properties!.baseUrl as unknown as Record<string, unknown>;
+		// pi-schema's Schema<T> is opaque; the emitted JSON is read structurally.
+		const declaredProps = (BIFROST_SETTINGS_SCHEMA as unknown as { properties: Record<string, Record<string, unknown>> }).properties;
+		const baseUrl = declaredProps.baseUrl!;
 		expect(baseUrl["x-sigrun-env"]).toBe("BIFROST_BASE_URL");
 		expect(envOf(baseUrl)).toBe(BIFROST_BASE_URL_ENV);
 		// The generator surfaces it as a form env field with a placeholder
@@ -83,7 +85,7 @@ describe("bifrost settings schema", () => {
 		expect(form.envFields).toEqual([{ name: "baseUrl", variable: "BIFROST_BASE_URL" }]);
 		// No other property declares an env fallback (the management key is a
 		// writeOnly secret, where the keyword is invalid).
-		expect(envOf(BIFROST_SETTINGS_SCHEMA.properties!.managementApiKey as unknown as Record<string, unknown>)).toBeUndefined();
+		expect(envOf(declaredProps.managementApiKey!)).toBeUndefined();
 	});
 
 	it("factory declares its title", async () => {
